@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarpulin Shop Management</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, query, where, orderBy, onSnapshot, serverTimestamp, getDocs, getDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCcEg4eJ2laWHanA1gRSBLJE9g7ySXmHMQ",
+            authDomain: "jiswork.firebaseapp.com",
+            databaseURL: "https://jiswork-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "jiswork",
+            storageBucket: "jiswork.firebasestorage.app",
+            messagingSenderId: "503284205880",
+            appId: "1:503284205880:web:5d52d80b8f7f5bd25659cd"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Make globally accessible
+        window.firebaseAuth = auth;
+        window.firebaseDB = db;
+        window.firebaseSignIn = signInWithEmailAndPassword;
+        window.firebaseSignOut = signOut;
+        window.firebaseAuthState = onAuthStateChanged;
+        window.firestoreCollection = collection;
+        window.firestoreAddDoc = addDoc;
+        window.firestoreUpdateDoc = updateDoc;
+        window.firestoreDeleteDoc = deleteDoc;
+        window.firestoreDoc = doc;
+        window.firestoreQuery = query;
+        window.firestoreWhere = where;
+        window.firestoreOrderBy = orderBy;
+        window.firestoreOnSnapshot = onSnapshot;
+        window.firestoreServerTimestamp = serverTimestamp;
+        window.firestoreGetDocs = getDocs;
+        window.firestoreGetDoc = getDoc;
+    </script>
+    
+   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --secondary: #ec4899;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #1e293b;
+            --gray: #64748b;
+            --light-gray: #f1f5f9;
+            --white: #ffffff;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding-bottom: 100px;
+            position: relative;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><g fill="none" fill-rule="evenodd"><g fill="%23ffffff" fill-opacity="0.05"><path d="M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z"/></g></g></svg>');
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* Page transitions */
+        .page {
+            opacity: 0;
+            transform: translateY(20px);
+            display: none;
+            animation: fadeOut 0.3s ease;
+        }
+        
+        .page.active {
+            display: block;
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+        }
+        
+        /* Modern Cards */
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: var(--shadow-xl);
+            padding: 28px;
+            margin-bottom: 20px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transform: scaleX(0);
+            transition: transform 0.4s ease;
+        }
+        
+        .card:hover::before {
+            transform: scaleX(1);
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        
+        /* Gradient Stat Cards */
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 24px;
+            padding: 32px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 40px -10px rgba(102, 126, 234, 0.4);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: pulse 4s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.1) rotate(5deg); }
+        }
+        
+        .stat-card h2 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.2);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .stat-card p {
+            font-size: 1rem;
+            opacity: 0.95;
+            font-weight: 500;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            display: flex;
+            padding: 8px;
+            z-index: 1000;
+            box-shadow: 0 20px 60px -10px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            max-width: 90%;
+        }
+        
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 14px 24px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            color: var(--gray);
+            border-radius: 22px;
+            font-weight: 600;
+            font-size: 14px;
+            position: relative;
+            min-width: 80px;
+        }
+        
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 22px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .nav-item span {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .nav-item.active {
+            color: white;
+        }
+        
+        .nav-item.active::before {
+            opacity: 1;
+        }
+        
+        .nav-item:hover:not(.active) {
+            background: var(--light-gray);
+            transform: translateY(-2px);
+        }
+        
+        /* Modern Buttons */
+        .btn {
+            padding: 14px 28px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 100%;
+            margin-top: 12px;
+            font-size: 15px;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .btn span {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+            color: white;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+        }
+        
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+        
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+        }
+        
+        /* Modern Input Fields */
+        .input-field {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            font-size: 15px;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+            transform: translateY(-1px);
+        }
+        
+        /* Status Badges */
+        .status-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            animation: slideIn 0.4s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .status-pending { 
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            color: #92400e;
+            box-shadow: 0 2px 8px rgba(251, 191, 36, 0.3);
+        }
+        
+        .status-printing { 
+            background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+            color: #1e40af;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+        
+        .status-finished { 
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+            color: #065f46;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+        }
+        
+        .status-released { 
+            background: linear-gradient(135deg, #e5e7eb, #d1d5db);
+            color: #374151;
+            box-shadow: 0 2px 8px rgba(107, 114, 128, 0.3);
+        }
+        
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 110px;
+            right: 24px;
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.5);
+            z-index: 999;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .fab:hover {
+            transform: scale(1.1) translateY(-10px);
+            box-shadow: 0 12px 32px rgba(99, 102, 241, 0.6);
+            animation: none;
+        }
+        
+        .fab:active {
+            transform: scale(0.95);
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            overflow-y: auto;
+            animation: modalFadeIn 0.3s ease;
+        }
+        
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 32px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: modalSlideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        
+        /* Order Cards */
+        .order-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border-left: 5px solid var(--primary);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .order-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .order-card:hover::before {
+            left: 100%;
+        }
+        
+        .order-card:hover {
+            transform: translateX(8px);
+            box-shadow: var(--shadow-xl);
+            border-left-color: var(--secondary);
+        }
+        
+        /* Loading Animation */
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            color: white;
+            font-weight: 600;
+        }
+        
+        .loading::after {
+            content: '';
+            display: block;
+            width: 48px;
+            height: 48px;
+            margin: 20px auto;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Admin Styles */
+        .admin-only {
+            display: none;
+        }
+        
+        body.admin .admin-only {
+            display: block;
+        }
+        
+        body.admin .fab {
+            display: flex;
+        }
+        
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 24px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 16px;
+        }
+        
+        /* Item Row */
+        .item-row {
+            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+        
+        .item-row:hover {
+            background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+            transform: translateX(4px);
+        }
+        
+        /* Headings */
+        h1, h2, h3 {
+            color: var(--dark);
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        
+        h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Responsive */
+        @media (max-width: 640px) {
+            .modal-content {
+                width: 95%;
+                padding: 24px;
+            }
+            
+            .card, .stat-card {
+                padding: 20px;
+            }
+            
+            .bottom-nav {
+                bottom: 10px;
+                padding: 6px;
+            }
+            
+            .nav-item {
+                padding: 12px 16px;
+                font-size: 12px;
+                min-width: 60px;
+            }
+            
+            .stat-card h2 {
+                font-size: 2.5rem;
+            }
+        }
+        
+        /* Smooth scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, var(--primary-dark), var(--secondary));
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Page -->
+    <div id="loginPage" class="page active">
+        <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="card w-full max-w-md">
+                <h1 class="text-3xl font-bold text-center mb-2 text-gray-800">MIXED AND PRINT</h1>
+                <p class="text-center text-gray-600 mb-8">Management System</p>
+                
+                <input type="email" id="loginEmail" class="input-field" placeholder="Email">
+                <input type="password" id="loginPassword" class="input-field" placeholder="Password">
+                
+                <button onclick="login()" class="btn btn-primary">Login</button>
+                
+                <div class="mt-4 p-4 bg-blue-50 rounded-lg">
+                    <p class="text-sm text-blue-800">
+                        <strong>Public Access:</strong> View dashboard and orders without login
+                    </p>
+                </div>
+                
+                <button onclick="continueAsPublic()" class="btn" style="background: #e5e7eb; color: #374151; margin-top: 12px;">
+                    Continue as Public User
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div id="dashboardPage" class="page">
+        <div class="p-4">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold text-gray-800">Dashboard</h1>
+                <button id="logoutBtn" onclick="logout()" class="admin-only text-sm bg-red-500 text-white px-4 py-2 rounded-lg">
+                    Logout
+                </button>
+            </div>
+            
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="stat-card">
+                    <div class="text-sm opacity-90">Today's Orders</div>
+                    <div class="text-3xl font-bold mt-2" id="todayOrders">0</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <div class="text-sm opacity-90">Today's Income</div>
+                    <div class="text-3xl font-bold mt-2" id="todayIncome">₱0</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                    <div class="text-sm opacity-90">Total Prints</div>
+                    <div class="text-3xl font-bold mt-2" id="todayPrints">0</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                    <div class="text-sm opacity-90">Pending</div>
+                    <div class="text-3xl font-bold mt-2" id="pendingOrders">0</div>
+                </div>
+            </div>
+            
+            <!-- Charts -->
+            <div class="card">
+                <h2 class="text-lg font-bold mb-4 text-gray-800">Daily Income</h2>
+                <div class="chart-container">
+                    <canvas id="incomeChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2 class="text-lg font-bold mb-4 text-gray-800">Paper Type Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="paperChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2 class="text-lg font-bold mb-4 text-gray-800">Staff Performance</h2>
+                <div id="staffStats" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Page -->
+    <div id="ordersPage" class="page">
+        <div class="p-4">
+            <h1 class="text-2xl font-bold text-gray-800 mb-4">Orders</h1>
+            
+            <!-- Search and Filters -->
+            <div class="card">
+                <input type="text" id="searchOrders" class="input-field" placeholder="Search by customer, staff, or order ID...">
+                
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="filterStatus" class="input-field">
+                        <option value="">All Status</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Printing">Printing</option>
+                        <option value="Finished">Finished</option>
+                        <option value="Released">Released</option>
+                    </select>
+                    
+                    <select id="filterPaper" class="input-field">
+                        <option value="">All Paper Types</option>
+                        <option value="Tarpaulin">Tarpaulin</option>
+                        <option value="Blackout">Blackout</option>
+                        <option value="Panflex">Panflex</option>
+                        <option value="Sticker">Sticker</option>
+                    </select>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="date" id="filterDateFrom" class="input-field">
+                    <input type="date" id="filterDateTo" class="input-field">
+                </div>
+            </div>
+            
+            <!-- Orders List -->
+            <div id="ordersList"></div>
+        </div>
+    </div>
+
+    <!-- Add Order Page -->
+    <div id="addOrderPage" class="page">
+        <div class="p-4">
+            <h1 class="text-2xl font-bold text-gray-800 mb-4">Add New Order</h1>
+            
+            <div class="card">
+                <h2 class="text-lg font-semibold mb-3">Customer Information</h2>
+                <input type="text" id="customerName" class="input-field" placeholder="Customer Name" required>
+                <input type="text" id="receivedBy" class="input-field" placeholder="Received By (Staff Name)" required>
+            </div>
+            
+            <div class="card">
+                <h2 class="text-lg font-semibold mb-3">Order Items</h2>
+                <div id="itemsList"></div>
+                
+                <button onclick="addItemRow()" class="btn" style="background: #10b981; color: white;">
+                    + Add Item
+                </button>
+            </div>
+            
+            <div class="card">
+                <div class="flex justify-between items-center text-lg font-bold">
+                    <span>Total:</span>
+                    <span id="orderTotal">₱0.00</span>
+                </div>
+            </div>
+            
+            <button onclick="submitOrder()" class="btn btn-primary">Create Order</button>
+            <button onclick="navigateTo('ordersPage')" class="btn" style="background: #e5e7eb; color: #374151;">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- Reports Page -->
+    <div id="reportsPage" class="page">
+        <div class="p-4">
+            <h1 class="text-2xl font-bold text-gray-800 mb-4">Reports & Export</h1>
+            
+            <div class="card">
+                <h2 class="text-lg font-semibold mb-3">Export Options</h2>
+                
+                <div class="grid grid-cols-2 gap-2 mb-4">
+                    <input type="date" id="exportDateFrom" class="input-field">
+                    <input type="date" id="exportDateTo" class="input-field">
+                </div>
+                
+                <button onclick="exportToCSV()" class="btn btn-primary">Export to CSV</button>
+                <button onclick="exportToExcel()" class="btn btn-success">Export to Excel</button>
+            </div>
+            
+            <div class="card">
+                <h2 class="text-lg font-semibold mb-3">Summary Statistics</h2>
+                <div id="reportStats"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-xl font-bold mb-4" id="modalOrderId"></h2>
+            <div id="modalContent"></div>
+            <button onclick="closeModal()" class="btn" style="background: #e5e7eb; color: #374151; margin-top: 16px;">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="navigateTo('dashboardPage')">
+            <div style="font-size: 24px;">📊</div>
+            <div style="font-size: 11px;">Dashboard</div>
+        </div>
+        <div class="nav-item" onclick="navigateTo('ordersPage')">
+            <div style="font-size: 24px;">📋</div>
+            <div style="font-size: 11px;">Orders</div>
+        </div>
+        <div class="nav-item admin-only" onclick="navigateTo('addOrderPage')">
+            <div style="font-size: 24px;">➕</div>
+            <div style="font-size: 11px;">Add</div>
+        </div>
+        <div class="nav-item" onclick="navigateTo('reportsPage')">
+            <div style="font-size: 24px;">📈</div>
+            <div style="font-size: 11px;">Reports</div>
+        </div>
+    </div>
+
+    <!-- Floating Action Button (Admin Only) -->
+    <div class="fab admin-only" onclick="navigateTo('addOrderPage')" style="display: none;">
+        +
+    </div>
+
+    <script>
+        // Global variables
+        let currentUser = null;
+        let allOrders = [];
+        let itemCounter = 0;
+        let incomeChart = null;
+        let paperChart = null;
+        
+        // Pricing data (per square foot)
+        const pricing = {
+            'Tarpaulin': 25,
+            'Blackout': 45,
+            'Panflex': 85,
+            'Sticker': 50
+        };
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthState();
+            setupListeners();
+        });
+
+        function checkAuthState() {
+            window.firebaseAuthState(window.firebaseAuth, (user) => {
+                currentUser = user;
+                if (user) {
+                    document.body.classList.add('admin');
+                    document.getElementById('loginPage').classList.remove('active');
+                    navigateTo('dashboardPage');
+                    initializeRealtimeListeners();
+                } else {
+                    document.body.classList.remove('admin');
+                }
+            });
+        }
+
+        function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!email || !password) {
+                alert('Please enter email and password');
+                return;
+            }
+            
+            window.firebaseSignIn(window.firebaseAuth, email, password)
+                .then(() => {
+                    alert('Login successful!');
+                })
+                .catch((error) => {
+                    alert('Login failed: ' + error.message);
+                });
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                window.firebaseSignOut(window.firebaseAuth)
+                    .then(() => {
+                        document.getElementById('loginPage').classList.add('active');
+                        document.getElementById('dashboardPage').classList.remove('active');
+                        navigateTo('loginPage');
+                    });
+            }
+        }
+
+        function continueAsPublic() {
+            document.getElementById('loginPage').classList.remove('active');
+            navigateTo('dashboardPage');
+            initializeRealtimeListeners();
+        }
+
+        function navigateTo(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            
+            if (pageId === 'dashboardPage') {
+                document.querySelectorAll('.nav-item')[0].classList.add('active');
+            } else if (pageId === 'ordersPage') {
+                document.querySelectorAll('.nav-item')[1].classList.add('active');
+            } else if (pageId === 'addOrderPage') {
+                document.querySelectorAll('.nav-item')[2]?.classList.add('active');
+                resetAddOrderForm();
+            } else if (pageId === 'reportsPage') {
+                const reportNavItem = document.querySelectorAll('.nav-item')[document.body.classList.contains('admin') ? 3 : 2];
+                reportNavItem?.classList.add('active');
+                updateReportStats();
+            }
+        }
+
+        function setupListeners() {
+            document.getElementById('searchOrders').addEventListener('input', filterOrders);
+            document.getElementById('filterStatus').addEventListener('change', filterOrders);
+            document.getElementById('filterPaper').addEventListener('change', filterOrders);
+            document.getElementById('filterDateFrom').addEventListener('change', filterOrders);
+            document.getElementById('filterDateTo').addEventListener('change', filterOrders);
+        }
+
+        function initializeRealtimeListeners() {
+            const ordersRef = window.firestoreCollection(window.firebaseDB, 'orders');
+            const q = window.firestoreQuery(ordersRef, window.firestoreOrderBy('createdAt', 'desc'));
+            
+            window.firestoreOnSnapshot(q, (snapshot) => {
+                allOrders = [];
+                snapshot.forEach((doc) => {
+                    allOrders.push({ id: doc.id, ...doc.data() });
+                });
+                
+                updateDashboard();
+                filterOrders();
+            });
+        }
+
+        function updateDashboard() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const todayOrders = allOrders.filter(order => {
+                const orderDate = order.createdAt?.toDate() || new Date();
+                orderDate.setHours(0, 0, 0, 0);
+                return orderDate.getTime() === today.getTime();
+            });
+            
+            const todayIncome = todayOrders.reduce((sum, order) => sum + (order.totalPrice || 0), 0);
+            const todayPrints = todayOrders.reduce((sum, order) => sum + (order.totalQuantity || 0), 0);
+            const pendingOrders = allOrders.filter(order => order.orderStatus === 'Pending').length;
+            
+            document.getElementById('todayOrders').textContent = todayOrders.length;
+            document.getElementById('todayIncome').textContent = '₱' + todayIncome.toLocaleString();
+            document.getElementById('todayPrints').textContent = todayPrints;
+            document.getElementById('pendingOrders').textContent = pendingOrders;
+            
+            updateCharts();
+            updateStaffStats();
+        }
+
+        function updateCharts() {
+            // Income Chart (Last 7 days)
+            const last7Days = [];
+            const incomeData = [];
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                date.setHours(0, 0, 0, 0);
+                
+                const dayOrders = allOrders.filter(order => {
+                    const orderDate = order.createdAt?.toDate() || new Date();
+                    orderDate.setHours(0, 0, 0, 0);
+                    return orderDate.getTime() === date.getTime();
+                });
+                
+                const dayIncome = dayOrders.reduce((sum, order) => sum + (order.totalPrice || 0), 0);
+                
+                last7Days.push(date.toLocaleDateString('en', { month: 'short', day: 'numeric' }));
+                incomeData.push(dayIncome);
+            }
+            
+            const incomeCtx = document.getElementById('incomeChart');
+            if (incomeChart) {
+                incomeChart.destroy();
+            }
+            
+            incomeChart = new Chart(incomeCtx, {
+                type: 'line',
+                data: {
+                    labels: last7Days,
+                    datasets: [{
+                        label: 'Income',
+                        data: incomeData,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+            
+            // Paper Type Chart
+            const paperTypes = {};
+            allOrders.forEach(order => {
+                // Would need to fetch items subcollection - simplified here
+                const type = order.paperType || 'Tarpaulin';
+                paperTypes[type] = (paperTypes[type] || 0) + 1;
+            });
+            
+            const paperCtx = document.getElementById('paperChart');
+            if (paperChart) {
+                paperChart.destroy();
+            }
+            
+            paperChart = new Chart(paperCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(paperTypes),
+                    datasets: [{
+                        data: Object.values(paperTypes),
+                        backgroundColor: ['#667eea', '#764ba2', '#f093fb', '#43e97b']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        function updateStaffStats() {
+            const staffStats = {};
+            
+            allOrders.forEach(order => {
+                const staff = order.receivedBy || 'Unknown';
+                if (!staffStats[staff]) {
+                    staffStats[staff] = { orders: 0, income: 0 };
+                }
+                staffStats[staff].orders++;
+                staffStats[staff].income += order.totalPrice || 0;
+            });
+            
+            const statsHtml = Object.entries(staffStats)
+                .sort((a, b) => b[1].income - a[1].income)
+                .map(([staff, stats]) => `
+                    <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                        <div>
+                            <div class="font-semibold">${staff}</div>
+                            <div class="text-sm text-gray-600">${stats.orders} orders</div>
+                        </div>
+                        <div class="text-lg font-bold text-green-600">₱${stats.income.toLocaleString()}</div>
+                    </div>
+                `).join('');
+            
+            document.getElementById('staffStats').innerHTML = statsHtml || '<p class="text-gray-500">No data available</p>';
+        }
+
+        function filterOrders() {
+            const search = document.getElementById('searchOrders').value.toLowerCase();
+            const statusFilter = document.getElementById('filterStatus').value;
+            const paperFilter = document.getElementById('filterPaper').value;
+            const dateFrom = document.getElementById('filterDateFrom').value;
+            const dateTo = document.getElementById('filterDateTo').value;
+            
+            let filtered = allOrders.filter(order => {
+                const matchSearch = !search || 
+                    order.customerName?.toLowerCase().includes(search) ||
+                    order.receivedBy?.toLowerCase().includes(search) ||
+                    order.orderId?.toLowerCase().includes(search);
+                
+                const matchStatus = !statusFilter || order.orderStatus === statusFilter;
+                
+                const matchDate = (!dateFrom && !dateTo) || (() => {
+                    const orderDate = order.createdAt?.toDate() || new Date();
+                    const from = dateFrom ? new Date(dateFrom) : new Date(0);
+                    const to = dateTo ? new Date(dateTo) : new Date();
+                    to.setHours(23, 59, 59);
+                    return orderDate >= from && orderDate <= to;
+                })();
+                
+                return matchSearch && matchStatus && matchDate;
+            });
+            
+            displayOrders(filtered);
+        }
+
+        function displayOrders(orders) {
+            const container = document.getElementById('ordersList');
+            
+            if (orders.length === 0) {
+                container.innerHTML = '<div class="card text-center text-gray-500">No orders found</div>';
+                return;
+            }
+            
+            const ordersHtml = orders.map(order => {
+                const date = order.createdAt?.toDate().toLocaleDateString() || 'N/A';
+                const statusClass = `status-${order.orderStatus?.toLowerCase() || 'pending'}`;
+                
+                return `
+                    <div class="order-card" onclick="showOrderDetails('${order.id}')">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <div class="font-bold text-lg">${order.customerName || 'N/A'}</div>
+                                <div class="text-sm text-gray-600">${order.orderId || order.id}</div>
+                            </div>
+                            <span class="status-badge ${statusClass}">${order.orderStatus || 'Pending'}</span>
+                        </div>
+                        <div class="flex justify-between items-center text-sm">
+                            <div class="text-gray-600">
+                                <div>Staff: ${order.receivedBy || 'N/A'}</div>
+                                <div>${date}</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-bold text-lg text-green-600">₱${(order.totalPrice || 0).toLocaleString()}</div>
+                                <div class="text-gray-600">${order.totalQuantity || 0} items</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            container.innerHTML = ordersHtml;
+        }
+
+        async function showOrderDetails(orderId) {
+            const order = allOrders.find(o => o.id === orderId);
+            if (!order) return;
+            
+            const date = order.createdAt?.toDate().toLocaleString() || 'N/A';
+            const statusClass = `status-${order.orderStatus?.toLowerCase() || 'pending'}`;
+            
+            let detailsHtml = `
+                <div class="mb-4">
+                    <div class="text-sm text-gray-600">Order ID</div>
+                    <div class="font-semibold">${order.orderId || order.id}</div>
+                </div>
+                
+                <div class="mb-4">
+                    <div class="text-sm text-gray-600">Customer</div>
+                    <div class="font-semibold">${order.customerName || 'N/A'}</div>
+                </div>
+                
+                <div class="mb-4">
+                    <div class="text-sm text-gray-600">Received By</div>
+                    <div class="font-semibold">${order.receivedBy || 'N/A'}</div>
+                </div>
+                
+                <div class="mb-4">
+                    <div class="text-sm text-gray-600">Status</div>
+                    ${currentUser ? `
+                        <select id="orderStatus" class="input-field">
+                            <option value="Pending" ${order.orderStatus === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option value="Printing" ${order.orderStatus === 'Printing' ? 'selected' : ''}>Printing</option>
+                            <option value="Finished" ${order.orderStatus === 'Finished' ? 'selected' : ''}>Finished</option>
+                            <option value="Released" ${order.orderStatus === 'Released' ? 'selected' : ''}>Released</option>
+                        </select>
+                    ` : `<span class="status-badge ${statusClass}">${order.orderStatus || 'Pending'}</span>`}
+                </div>
+                
+                <div class="mb-4">
+                    <div class="text-sm text-gray-600">Created</div>
+                    <div class="font-semibold">${date}</div>
+                </div>
+                
+                <div class="mb-4">
+                    <div class="text-sm text-gray-600">Total Amount</div>
+                    <div class="text-2xl font-bold text-green-600">₱${(order.totalPrice || 0).toLocaleString()}</div>
+                </div>
+                
+                <div class="mb-4">
+                    <div class="text-sm text-gray-600">Total Quantity</div>
+                    <div class="font-semibold">${order.totalQuantity || 0} items</div>
+                </div>
+            `;
+            
+            if (order.lastEditedBy) {
+                detailsHtml += `
+                    <div class="mb-4 p-3 bg-gray-50 rounded-lg">
+                        <div class="text-xs text-gray-600">Last edited by ${order.lastEditedBy}</div>
+                        <div class="text-xs text-gray-600">${order.lastEditedTime?.toDate().toLocaleString() || ''}</div>
+                    </div>
+                `;
+            }
+            
+            if (currentUser) {
+                detailsHtml += `
+                    <button onclick="updateOrderStatus('${orderId}')" class="btn btn-primary">Update Status</button>
+                    <button onclick="deleteOrder('${orderId}')" class="btn btn-danger">Delete Order</button>
+                `;
+            }
+            
+            document.getElementById('modalOrderId').textContent = order.customerName || 'Order Details';
+            document.getElementById('modalContent').innerHTML = detailsHtml;
+            document.getElementById('orderModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('orderModal').classList.remove('active');
+        }
+
+        async function updateOrderStatus(orderId) {
+            const newStatus = document.getElementById('orderStatus').value;
+            
+            try {
+                const orderRef = window.firestoreDoc(window.firebaseDB, 'orders', orderId);
+                await window.firestoreUpdateDoc(orderRef, {
+                    orderStatus: newStatus,
+                    lastEditedBy: currentUser.email,
+                    lastEditedTime: window.firestoreServerTimestamp()
+                });
+                
+                alert('Order status updated successfully!');
+                closeModal();
+            } catch (error) {
+                alert('Error updating status: ' + error.message);
+            }
+        }
+
+        async function deleteOrder(orderId) {
+            if (!confirm('Are you sure you want to delete this order? This action cannot be undone.')) {
+                return;
+            }
+            
+            try {
+                const orderRef = window.firestoreDoc(window.firebaseDB, 'orders', orderId);
+                await window.firestoreDeleteDoc(orderRef);
+                
+                alert('Order deleted successfully!');
+                closeModal();
+            } catch (error) {
+                alert('Error deleting order: ' + error.message);
+            }
+        }
+
+        function resetAddOrderForm() {
+            document.getElementById('customerName').value = '';
+            document.getElementById('receivedBy').value = '';
+            document.getElementById('itemsList').innerHTML = '';
+            itemCounter = 0;
+            addItemRow();
+            updateOrderTotal();
+        }
+
+        function addItemRow() {
+            itemCounter++;
+            const itemHtml = `
+                <div class="item-row" id="item-${itemCounter}">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-semibold">Item #${itemCounter}</span>
+                        <button onclick="removeItem(${itemCounter})" class="text-red-500 text-sm">Remove</button>
+                    </div>
+                    
+                    <select class="input-field" data-item="${itemCounter}" data-field="paperType" onchange="calculateItem(${itemCounter})">
+                        <option value="">Select Paper Type</option>
+                        <option value="Tarpaulin">Tarpaulin (₱25/sqft)</option>
+                        <option value="Blackout">Blackout (₱45/sqft)</option>
+                        <option value="Panflex">Panflex (₱80/sqft)</option>
+                        <option value="Sticker">Sticker (₱50/sqft)</option>
+                    </select>
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="number" class="input-field" placeholder="Width (ft)" data-item="${itemCounter}" data-field="width" oninput="calculateItem(${itemCounter})" step="0.1" min="0">
+                        <input type="number" class="input-field" placeholder="Height (ft)" data-item="${itemCounter}" data-field="height" oninput="calculateItem(${itemCounter})" step="0.1" min="0">
+                    </div>
+                    
+                    <input type="number" class="input-field" placeholder="Quantity" data-item="${itemCounter}" data-field="quantity" oninput="calculateItem(${itemCounter})" min="1">
+                    
+                    <div class="text-right font-bold text-lg" id="subtotal-${itemCounter}">₱0.00</div>
+                </div>
+            `;
+            
+            document.getElementById('itemsList').insertAdjacentHTML('beforeend', itemHtml);
+        }
+
+        function removeItem(itemId) {
+            document.getElementById(`item-${itemId}`).remove();
+            updateOrderTotal();
+        }
+
+        function calculateItem(itemId) {
+            const item = document.getElementById(`item-${itemId}`);
+            if (!item) return;
+            
+            const paperType = item.querySelector('[data-field="paperType"]').value;
+            const width = parseFloat(item.querySelector('[data-field="width"]').value) || 0;
+            const height = parseFloat(item.querySelector('[data-field="height"]').value) || 0;
+            const quantity = parseInt(item.querySelector('[data-field="quantity"]').value) || 0;
+            
+            if (paperType && width > 0 && height > 0 && quantity > 0) {
+                const area = width * height;
+                const pricePerSqft = pricing[paperType] || 0;
+                const subtotal = area * pricePerSqft * quantity;
+                
+                document.getElementById(`subtotal-${itemId}`).textContent = `₱${subtotal.toFixed(2)}`;
+            } else {
+                document.getElementById(`subtotal-${itemId}`).textContent = '₱0.00';
+            }
+            
+            updateOrderTotal();
+        }
+
+        function updateOrderTotal() {
+            let total = 0;
+            document.querySelectorAll('.item-row').forEach(item => {
+                const subtotalText = item.querySelector('[id^="subtotal-"]').textContent;
+                const subtotal = parseFloat(subtotalText.replace('₱', '').replace(',', '')) || 0;
+                total += subtotal;
+            });
+            
+            document.getElementById('orderTotal').textContent = `₱${total.toFixed(2)}`;
+        }
+
+        async function submitOrder() {
+            const customerName = document.getElementById('customerName').value.trim();
+            const receivedBy = document.getElementById('receivedBy').value.trim();
+            
+            if (!customerName || !receivedBy) {
+                alert('Please fill in customer name and staff name');
+                return;
+            }
+            
+            const items = [];
+            let totalPrice = 0;
+            let totalQuantity = 0;
+            
+            document.querySelectorAll('.item-row').forEach(itemRow => {
+                const paperType = itemRow.querySelector('[data-field="paperType"]').value;
+                const width = parseFloat(itemRow.querySelector('[data-field="width"]').value) || 0;
+                const height = parseFloat(itemRow.querySelector('[data-field="height"]').value) || 0;
+                const quantity = parseInt(itemRow.querySelector('[data-field="quantity"]').value) || 0;
+                
+                if (paperType && width > 0 && height > 0 && quantity > 0) {
+                    const area = width * height;
+                    const pricePerSqft = pricing[paperType];
+                    const subtotal = area * pricePerSqft * quantity;
+                    
+                    items.push({
+                        paperType,
+                        width,
+                        height,
+                        quantity,
+                        pricePerUnit: pricePerSqft,
+                        subtotal
+                    });
+                    
+                    totalPrice += subtotal;
+                    totalQuantity += quantity;
+                }
+            });
+            
+            if (items.length === 0) {
+                alert('Please add at least one item');
+                return;
+            }
+            
+            try {
+                const orderData = {
+                    orderId: 'ORD-' + new Date().getFullYear() + '-' + String(allOrders.length + 1).padStart(3, '0'),
+                    customerName,
+                    receivedBy,
+                    orderStatus: 'Pending',
+                    totalQuantity,
+                    totalPrice,
+                    createdAt: window.firestoreServerTimestamp(),
+                    lastEditedBy: currentUser?.email || receivedBy,
+                    lastEditedTime: window.firestoreServerTimestamp()
+                };
+                
+                const docRef = await window.firestoreAddDoc(
+                    window.firestoreCollection(window.firebaseDB, 'orders'),
+                    orderData
+                );
+                
+                // Add items to subcollection
+                for (const item of items) {
+                    await window.firestoreAddDoc(
+                        window.firestoreCollection(window.firebaseDB, 'orders', docRef.id, 'items'),
+                        item
+                    );
+                }
+                
+                alert('Order created successfully!');
+                navigateTo('ordersPage');
+            } catch (error) {
+                alert('Error creating order: ' + error.message);
+            }
+        }
+
+        function updateReportStats() {
+            const totalOrders = allOrders.length;
+            const totalIncome = allOrders.reduce((sum, order) => sum + (order.totalPrice || 0), 0);
+            const totalPrints = allOrders.reduce((sum, order) => sum + (order.totalQuantity || 0), 0);
+            
+            const statusCounts = {
+                'Pending': 0,
+                'Printing': 0,
+                'Finished': 0,
+                'Released': 0
+            };
+            
+            allOrders.forEach(order => {
+                statusCounts[order.orderStatus || 'Pending']++;
+            });
+            
+            const statsHtml = `
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                        <span class="text-gray-700">Total Orders:</span>
+                        <span class="font-bold text-lg">${totalOrders}</span>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                        <span class="text-gray-700">Total Income:</span>
+                        <span class="font-bold text-lg text-green-600">₱${totalIncome.toLocaleString()}</span>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                        <span class="text-gray-700">Total Prints:</span>
+                        <span class="font-bold text-lg">${totalPrints}</span>
+                    </div>
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <div class="font-semibold mb-2">Status Breakdown:</div>
+                        <div class="space-y-1 text-sm">
+                            <div class="flex justify-between">
+                                <span>Pending:</span>
+                                <span class="font-semibold">${statusCounts.Pending}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Printing:</span>
+                                <span class="font-semibold">${statusCounts.Printing}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Finished:</span>
+                                <span class="font-semibold">${statusCounts.Finished}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Released:</span>
+                                <span class="font-semibold">${statusCounts.Released}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('reportStats').innerHTML = statsHtml;
+        }
+
+        function exportToCSV() {
+            const dateFrom = document.getElementById('exportDateFrom').value;
+            const dateTo = document.getElementById('exportDateTo').value;
+            
+            let ordersToExport = allOrders;
+            
+            if (dateFrom || dateTo) {
+                ordersToExport = allOrders.filter(order => {
+                    const orderDate = order.createdAt?.toDate() || new Date();
+                    const from = dateFrom ? new Date(dateFrom) : new Date(0);
+                    const to = dateTo ? new Date(dateTo) : new Date();
+                    to.setHours(23, 59, 59);
+                    return orderDate >= from && orderDate <= to;
+                });
+            }
+            
+            const csvContent = [
+                ['Order ID', 'Customer Name', 'Received By', 'Status', 'Total Price', 'Total Quantity', 'Date'].join(','),
+                ...ordersToExport.map(order => [
+                    order.orderId || order.id,
+                    order.customerName || '',
+                    order.receivedBy || '',
+                    order.orderStatus || '',
+                    order.totalPrice || 0,
+                    order.totalQuantity || 0,
+                    order.createdAt?.toDate().toLocaleDateString() || ''
+                ].join(','))
+            ].join('\n');
+            
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `orders_export_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        function exportToExcel() {
+            const dateFrom = document.getElementById('exportDateFrom').value;
+            const dateTo = document.getElementById('exportDateTo').value;
+            
+            let ordersToExport = allOrders;
+            
+            if (dateFrom || dateTo) {
+                ordersToExport = allOrders.filter(order => {
+                    const orderDate = order.createdAt?.toDate() || new Date();
+                    const from = dateFrom ? new Date(dateFrom) : new Date(0);
+                    const to = dateTo ? new Date(dateTo) : new Date();
+                    to.setHours(23, 59, 59);
+                    return orderDate >= from && orderDate <= to;
+                });
+            }
+            
+            // Create HTML table for Excel
+            const table = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer Name</th>
+                            <th>Received By</th>
+                            <th>Status</th>
+                            <th>Total Price</th>
+                            <th>Total Quantity</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${ordersToExport.map(order => `
+                            <tr>
+                                <td>${order.orderId || order.id}</td>
+                                <td>${order.customerName || ''}</td>
+                                <td>${order.receivedBy || ''}</td>
+                                <td>${order.orderStatus || ''}</td>
+                                <td>${order.totalPrice || 0}</td>
+                                <td>${order.totalQuantity || 0}</td>
+                                <td>${order.createdAt?.toDate().toLocaleDateString() || ''}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+            
+            const blob = new Blob([table], { type: 'application/vnd.ms-excel' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `orders_export_${new Date().toISOString().split('T')[0]}.xls`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('orderModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
